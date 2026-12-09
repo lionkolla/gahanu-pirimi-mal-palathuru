@@ -161,8 +161,9 @@ body::before{content:"";position:fixed;inset:-30px;background:url(menu.jpg) cent
     <label>Your name<input id="name" maxlength="16" placeholder="e.g. Nimal"></label>
     <label>Room code<input id="code" maxlength="8" placeholder="e.g. MANGO"></label>
     <div class="row">
-      <button id="joinBtn" type="button">Join room</button>
-      <button id="newBtn" class="ghost" type="button">New code</button>
+      <button id="createBtn" type="button">Create a room</button>
+      <button id="joinBtn" class="ghost" type="button">Join a room</button>
+      <p class="tiny" style="margin:0;width:100%">Create a room to host a new game, then share the code with friends. To join a friend's game, type their room code and tap Join a room.</p>
     </div>
     <p id="joinErr" class="error"></p>
   </div>
@@ -212,6 +213,7 @@ body::before{content:"";position:fixed;inset:-30px;background:url(menu.jpg) cent
     <div class="row">
       <button id="stopBtn" class="stop" type="button">STOP!</button>
       <span id="gameMsg" class="tiny"></span>
+      <button id="leaveGameBtn" class="ghost" type="button">Leave room</button>
     </div>
   </div>
   <aside class="board">
@@ -226,7 +228,7 @@ body::before{content:"";position:fixed;inset:-30px;background:url(menu.jpg) cent
   <div id="podium" class="podium hidden"></div>
   <div class="tablewrap"><table id="resTable"></table></div>
   <p id="nextInfo" class="chip big" style="margin:4px 0 14px"></p>
-  <div class="row"><button id="playAgainBtn" class="hidden" type="button">Play again</button></div>
+  <div class="row"><button id="playAgainBtn" class="hidden" type="button">Play again</button><button id="leaveResBtn" class="ghost" type="button">Leave room</button></div>
   <div class="row"><button id="copyResBtn" class="ghost" type="button">Copy results</button><a id="waLink" class="ghost linkbtn" target="_blank" rel="noopener" href="https://wa.me/">Share on WhatsApp</a><button id="picBtn" class="ghost" type="button">Make picture</button></div>
   <div id="pic"></div>
   <h3>Scores</h3>
@@ -690,7 +692,7 @@ function leaveRoom(){
 /* ---------- host controls, sharing, picture, Sinhala labels, rare letters ---------- */
 const RARE=['ඊ','ඇ','ඔ'];
 let lang='en';
-const SI={'Join room':'කාමරයට එන්න','Back to menu':'මෙනුවට ආපසු','Start game':'ක්‍රීඩාව ආරම්භ කරන්න','Leave room':'කාමරයෙන් පිටවන්න','Copy invite':'ආරාධනාව පිටපත් කරන්න','Play again':'නැවත ක්‍රීඩා කරන්න','Scores':'ලකුණු','Join the class':'පන්තියට එන්න','Pick your avatar':'ඔබේ අවතාරය තෝරන්න','Your name':'ඔබේ නම','Room code':'කාමර කේතය','New code':'නව කේතය','How to play':'සෙල්ලම් කරන ආකාරය','Rounds':'වට ගණන','Seconds per round':'වටයකට තත්පර','Copy results':'ප්‍රතිඵල පිටපත් කරන්න','Share on WhatsApp':'WhatsApp හි බෙදාගන්න','Make picture':'රූපය සාදන්න','Pause':'විරාම ගන්න','Resume':'නැවත පටන් ගන්න','Skip round':'වටය මඟ හරින්න','Remove':'ඉවත් කරන්න','Avoid rare letters':'දුර්ලභ අකුරු වළක්වන්න','Copied!':'පිටපත් විය!'};
+const SI={'Create a room':'කාමරයක් සාදන්න','Join a room':'කාමරයකට එන්න','Join room':'කාමරයට එන්න','Back to menu':'මෙනුවට ආපසු','Start game':'ක්‍රීඩාව ආරම්භ කරන්න','Leave room':'කාමරයෙන් පිටවන්න','Copy invite':'ආරාධනාව පිටපත් කරන්න','Play again':'නැවත ක්‍රීඩා කරන්න','Scores':'ලකුණු','Join the class':'පන්තියට එන්න','Pick your avatar':'ඔබේ අවතාරය තෝරන්න','Your name':'ඔබේ නම','Room code':'කාමර කේතය','New code':'නව කේතය','How to play':'සෙල්ලම් කරන ආකාරය','Rounds':'වට ගණන','Seconds per round':'වටයකට තත්පර','Copy results':'ප්‍රතිඵල පිටපත් කරන්න','Share on WhatsApp':'WhatsApp හි බෙදාගන්න','Make picture':'රූපය සාදන්න','Pause':'විරාම ගන්න','Resume':'නැවත පටන් ගන්න','Skip round':'වටය මඟ හරින්න','Remove':'ඉවත් කරන්න','Avoid rare letters':'දුර්ලභ අකුරු වළක්වන්න','Copied!':'පිටපත් විය!'};
 const tr=s=>(lang==='si'&&SI[s])?SI[s]:s;
 function hostControls(){
   $('hostBar').classList.toggle('hidden',!(isHost()&&joined));
@@ -826,9 +828,10 @@ $('avPick').addEventListener('click',e=>{
 $('joinBtn').onclick=()=>{audio();joinRoom();};
 $('name').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom();});
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom();});
-$('newBtn').onclick=()=>{
+$('createBtn').onclick=()=>{
   const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   $('code').value=Array.from({length:5},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+  audio(); joinRoom();
 };
 $('copyBtn').onclick=async()=>{
   const v=$('inviteLink').value;
@@ -903,6 +906,11 @@ $('picBtn').onclick=()=>{
 };
 $('langBtn').onclick=()=>setLang(lang==='si'?'en':'si');
 $('leaveBtn').onclick=leaveRoom;
+function confirmLeave(){
+  if(confirm('Leave this room? Your answers for this round will be lost.')) leaveRoom();
+}
+$('leaveGameBtn').onclick=confirmLeave;
+$('leaveResBtn').onclick=leaveRoom;
 $('soundBtn').onclick=()=>{
   soundOn=!soundOn;
   $('soundBtn').textContent='Sound: '+(soundOn?'on':'off');
